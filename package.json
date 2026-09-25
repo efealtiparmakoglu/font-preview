@@ -1,0 +1,12 @@
+{
+  "name": "font-preview",
+  "version": "1.0.0",
+  "description": "Local font file previewer: load TTF/OTF/WOFF2, glyph table, side-by-side comparison, metrics info — single-file offline HTML",
+  "license": "MIT",
+  "type": "module",
+  "engines": { "node": ">=22.18.0" },
+  "scripts": {
+    "test": "node --test tests/",
+    "build": "node build.ts"
+  }
+}
