@@ -1,37 +1,19 @@
 # font-preview
 
-Local font file previewer — load TTF/OTF/WOFF, inspect the SFNT
-header (units per em, weight class, family name), browse glyph ranges
-including Turkish letters, and compare side-by-side. Single-file
-offline HTML, zero npm dependencies.
+TypeScript helpers for a font preview. The library detects TTF, OTF, WOFF and WOFF2 signatures. It reads family names, weight and units per em from uncompressed TTF and OTF files.
 
-```text
-$ npm test          # 5 core tests (Node)
-$ npm run build     # -> dist/index.html
+With Node 22.18 or later, run this from the repository root with a local font named `sample.ttf`.
+
+```sh
+node --input-type=module <<'JS'
+import { readFileSync } from 'node:fs'
+import { detectFormat, parseSfnt } from './src/core.ts'
+
+const bytes = readFileSync('sample.ttf')
+console.log(detectFormat(bytes), parseSfnt(bytes))
+JS
 ```
 
-## What it parses
+`parseSfnt` returns null for compressed fonts. The other helpers supply Unicode ranges for sample text and generate CSS for a font face. This repository contains the parsing library and tests only.
 
-- **Container detection** — `0x00010000` (TTF), `OTTO` (CFF/OTF),
-  `wOFF`, `wOF2` from the first four bytes.
-- **SFNT tables** — table count, `head` (units per em), `OS/2`
-  (weight class), `name` (family, nameID 1; Windows UTF-16 preferred,
-  Mac Roman fallback) with bounds guards against corrupt files.
-- **Glyph ranges** — Basic Latin, Latin-1, Latin Extended-A plus a
-  Turkish highlights band (ğ, ş, ı, İ…).
-- **@font-face synthesis** — with format hints (`truetype`,
-  `opentype`, `woff`) and url escaping.
-
-WOFF2 is detected but rejected with a clear note: it needs Brotli
-decompression, which would break the zero-dependency rule.
-
-## Development
-
-```console
-$ npm test
-$ npm run build
-```
-
-## License
-
-MIT — see [LICENSE](LICENSE).
+Run `npm test` to check the library.

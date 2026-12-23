@@ -1,12 +1,13 @@
 {
   "name": "font-preview",
   "version": "1.0.0",
-  "description": "Local font file previewer: load TTF/OTF/WOFF2, glyph table, side-by-side comparison, metrics info — single-file offline HTML",
+  "description": "TypeScript helpers for reading SFNT font metadata and preparing glyph previews.",
   "license": "MIT",
   "type": "module",
-  "engines": { "node": ">=22.18.0" },
+  "engines": {
+    "node": ">=22.18.0"
+  },
   "scripts": {
-    "test": "node --test 'tests/*.test.ts'",
-    "build": "node build.ts"
+    "test": "node --test 'tests/*.test.ts'"
   }
 }

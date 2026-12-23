@@ -98,3 +98,13 @@ test("fontFaceCss with url escaping", () => {
   assert.ok(css.includes('format("truetype")'));
   assert.ok(css.includes("my \\(bold\\).ttf"));
 });
+
+test("incomplete font headers return null", () => {
+  const bytes = minimalTtf();
+  for (let n = 0; n < 60; n++) assert.equal(parseSfnt(bytes.slice(0, n)), null);
+  assert.equal(parseSfnt(bytes.slice(0, 119))?.familyName, null);
+});
+
+test("compressed web font CSS uses its own format hint", () => {
+  assert.match(fontFaceCss("Sample", "sample.woff2", "woff2"), /format\("woff2"\)/);
+});

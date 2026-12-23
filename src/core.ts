@@ -4,7 +4,7 @@
  * All functions are pure — no DOM. */
 
 export interface SfntInfo {
-  format: "ttf" | "otf" | "woff" | "unknown";
+  format: "ttf" | "otf" | "woff" | "woff2" | "unknown";
   numTables: number;
   /** from the 'head' table: units per em, typically 1000 or 2048 */
   unitsPerEm: number | null;
@@ -28,14 +28,14 @@ export function detectFormat(bytes: Uint8Array): SfntInfo["format"] {
 /** Parse a subset of the SFNT header + name/head/OS2 tables. */
 export function parseSfnt(bytes: Uint8Array): SfntInfo | null {
   const format = detectFormat(bytes);
-  if (format !== "ttf" && format !== "otf") return null;
+  if (bytes.length < 12 || (format !== "ttf" && format !== "otf")) return null;
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   const numTables = view.getUint16(4);
   let unitsPerEm: number | null = null;
   let weightClass: number | null = null;
   let familyName: string | null = null;
 
-  let tablesEnd = 12 + numTables * 16;
+  if (12 + numTables * 16 > bytes.length) return null;
   for (let i = 0; i < numTables && i < 200; i++) {
     const offset = 12 + i * 16;
     if (offset + 16 > bytes.length) break;
@@ -48,21 +48,21 @@ export function parseSfnt(bytes: Uint8Array): SfntInfo | null {
     const tableOffset = view.getUint32(offset + 8);
     const tableLength = view.getUint32(offset + 12);
 
-    if (tag === "head" && tableOffset + 54 <= bytes.length) {
+    if (tableOffset + tableLength > bytes.length) continue;
+    if (tag === "head" && tableLength >= 54) {
       unitsPerEm = view.getUint16(tableOffset + 18);
-    } else if (tag === "OS/2" && tableOffset + 4 <= bytes.length) {
+    } else if (tag === "OS/2" && tableLength >= 4) {
       weightClass = view.getUint16(tableOffset + 2);
     } else if (tag === "name" && familyName === null) {
-      familyName = readFamilyName(bytes, tableOffset, tableLength) ?? undefined ?? null;
+      familyName = readFamilyName(bytes, tableOffset, tableLength);
     }
   }
-  void tablesEnd;
   return { format, numTables, unitsPerEm, weightClass, familyName };
 }
 
 /** Pull family name (nameID 1) preferring Windows UTF-16 records. */
 function readFamilyName(bytes: Uint8Array, offset: number, length: number): string | null {
-  if (offset + 6 > bytes.length) return null;
+  if (length < 6 || offset + length > bytes.length) return null;
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   const count = view.getUint16(offset + 2);
   const stringOffset = offset + view.getUint16(offset + 4);
@@ -75,7 +75,7 @@ function readFamilyName(bytes: Uint8Array, offset: number, length: number): stri
     const platform = view.getUint16(rec);
     const strLen = view.getUint16(rec + 8);
     const strOff = stringOffset + view.getUint16(rec + 10);
-    if (strOff + strLen > bytes.length) continue; // corrupt: skip record
+    if (strOff + strLen > offset + length) continue; // corrupt: skip record
     if (platform === 3) {
       // windows: UTF-16BE (strLen is in bytes)
       let name = "";
@@ -109,7 +109,7 @@ export function previewRanges(): Array<{ label: string; start: number; end: numb
 
 /** @font-face CSS for a loaded file. */
 export function fontFaceCss(family: string, url: string, format: SfntInfo["format"]): string {
-  const formatHint = format === "woff" ? "woff" : format === "otf" ? "opentype" : "truetype";
+  const formatHint = format === "woff2" ? "woff2" : format === "woff" ? "woff" : format === "otf" ? "opentype" : "truetype";
   return `@font-face {
   font-family: "${family}";
   src: url("${url}") format("${formatHint}");
